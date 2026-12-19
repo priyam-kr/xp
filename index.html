@@ -14,9 +14,9 @@
 <meta property="og:url" content="https://priyam-kr.github.io/xp/">
 <link rel="canonical" href="https://priyam-kr.github.io/xp/">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="stylesheet" href="assets/style.css?v=xp4">
+<link rel="stylesheet" href="assets/style.css?v=xp5">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Priyam Kumar", "jobTitle": "QA Testing Engineer", "email": "priyamkr91@gmail.com", "sameAs": ["https://www.linkedin.com/in/priyamkr91/"], "alumniOf": {"@type": "CollegeOrUniversity", "name": "G.L. Bajaj Institute of Technology and Management"}, "knowsAbout": ["Software testing", "Database migration testing", "Broadcast workflows", "Windows diagnostics", "UMDH heap-delta analysis", "ANTS Memory Profiler", "GFlags", "ProcDump", "Regression testing", "AutoIt v3", "Batch scripting", "PowerShell"]}</script>
-<script defer src="assets/site.js?v=xp4"></script>
+<script defer src="assets/site.js?v=xp5"></script>
 </head>
 <body data-initial="desktop">
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
@@ -151,12 +151,15 @@
   <a href="#top" data-pic="pc">My Portfolio</a>
   <a href="#work" data-pic="expertise">QA Expertise</a>
   <a href="#profile" data-pic="resume">My Résumé</a>
+  <a href="#toolkit" data-pic="tools">My Toolkit</a>
+  <a href="#approach" data-pic="checklist">Test Process</a>
+  <a href="#about" data-pic="about">About Me</a>
   <a href="#contact" data-pic="mail">Contact Me</a>
   <a href="https://www.linkedin.com/in/priyamkr91/" data-pic="linkedin" class="shortcut" target="_blank" rel="noopener">LinkedIn</a>
   <a href="#bin" data-pic="bin">Recycle Bin</a>
 </nav>
 <button id="display" data-action="theme" data-pic="sun" title="Switch to light mode">Light mode</button>
-<aside id="gadgets" aria-label="Desktop widgets">
+<aside id="gadgets" aria-label="Desktop clock">
   <button id="timepiece" data-action="clock" aria-controls="calendar" aria-expanded="false" title="Open calendar">
     <span class="dial" aria-hidden="true">
       <span class="face"><b>12</b><b>3</b><b>6</b><b>9</b></span>
@@ -164,22 +167,6 @@
     </span>
     <span class="readout"><strong id="digital"></strong><span id="weekday"></span><span id="today"></span></span>
   </button>
-  <section id="lab" aria-labelledby="lab-title">
-    <div class="lab-head"><strong id="lab-title" data-pic="graph">QA Lab</strong><span>Simulation</span></div>
-    <div class="lab-tabs" role="group" aria-label="Choose a sample test">
-      <button data-sample="memory" aria-pressed="true">Memory</button>
-      <button data-sample="data" aria-pressed="false">Data</button>
-      <button data-sample="video" aria-pressed="false">Video</button>
-    </div>
-    <div class="scope" aria-hidden="true">
-      <svg viewBox="0 0 240 60" preserveAspectRatio="none">
-        <path class="trace-fill"/><path class="trace"/>
-      </svg>
-      <span class="measure"></span>
-    </div>
-    <p role="status" id="diagnosis"></p>
-    <div class="lab-foot"><button data-action="run" data-pic="go">Run test</button><a id="example" href="#memory-reliability">View case study</a></div>
-  </section>
 </aside>
 </div>
 <template id="chrome">
@@ -458,8 +445,7 @@
 </section>
 
 <section id="bin" data-title="Recycle Bin" data-icon="bin">
-  <h2>Recycle Bin</h2><p id="bin-empty">The Recycle Bin is empty. Closed portfolio windows will appear here until you reload this page.</p>
-  <div id="closed"></div>
+  <p id="bin-empty">The Recycle Bin is empty.</p>
 </section>
 <section id="help" data-title="Help and Support" data-icon="help">
   <h2>Using this desktop</h2>
@@ -467,8 +453,8 @@
   <h3>Explore my work</h3><p><a href="#work">Search QA Expertise</a> for tools and methods. Each result includes a practical example. My <a href="#profile">résumé</a> has a print and PDF option.</p>
   <h3>Manage windows</h3><p>Drag a title bar to move a window. Double-click it to maximize or restore. Drag the bottom-right corner to resize. Click a window on the taskbar to minimize or restore it.</p>
   <p>Use Tab and Enter to navigate, Esc to dismiss a menu or close the focused window, and Alt + F3 to search. On small screens, windows fit the display automatically.</p>
-  <h3>Desktop widgets</h3><p>Select the clock to browse the calendar. In QA Lab, choose Memory, Data or Video, run a sample test and retest the fix. These examples use simulated readings. Open the case study to see how I test the real workflow.</p>
-  <h3>Display</h3><p>Use Start to show or hide widgets, change the theme or pause animations. Preferences are saved in this browser when storage is available.</p>
+  <h3>Desktop shortcuts</h3><p>All six portfolio sections have their own desktop icons. Closing a window leaves its shortcut in place. Select the desktop clock to browse the calendar.</p>
+  <h3>Display</h3><p>Use Start to show or hide the clock, change the theme or pause animations. Preferences are saved in this browser when storage is available.</p>
 </section>
 
 </main>
@@ -491,7 +477,7 @@
       <hr>
       <button data-action="search" data-pic="search">Search</button>
       <button data-action="theme" data-pic="sun">Light mode</button>
-      <button data-action="gadgets" data-pic="graph" aria-controls="gadgets">Hide widgets</button>
+      <button data-action="gadgets" data-pic="graph" aria-controls="gadgets">Hide clock</button>
       <button data-action="motion" data-pic="media">Pause motion</button>
       <a href="#help" data-pic="help">Help and Support</a>
     </div>

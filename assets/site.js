@@ -3,7 +3,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const root = document.documentElement, desk = $("#main"), tasks = $("#tasks");
-  const win = new Map(), closed = new Set();
+  const win = new Map();
   const narrow = matchMedia("(max-width:760px), (max-height:530px)");
   const labels = new Map(all("#main > [data-title]").map(s => [s.id,s.dataset.title]));
   const menu = $("#menu"), startMenu = $("#start-menu"), clock = $("#clock");
@@ -72,16 +72,18 @@
     task.setAttribute("aria-label",title); task.append(icon(view.dataset.icon),node("span","",title));
     const status = $("#statusbar").content.firstElementChild.cloneNode(true);
     $("[data-pic]",status).prepend(icon("desktop"));
-    $("span",status).textContent = id==="top"?"6 objects":id==="work"?"9 practice areas":title;
+    $("span",status).textContent = id==="top"?"6 objects":id==="work"?"9 practice areas":id==="bin"?"0 objects":title;
     view.replaceWith(el);
     el.append(bar);
-    if(id !== "top"){
+    if(id !== "top" && id !== "bin"){
       const nav = node("div","child-nav");
       nav.append(link("top","My Portfolio","pc"));
       if(view.matches(".full-study")) nav.append(link("work","QA Expertise","expertise"));
       else if(id!=="profile") nav.append(link("profile","My Résumé","resume"));
       if(id!=="contact") nav.append(link("contact","Contact Me","mail"));
       el.append(nav);
+    }
+    if(id !== "top"){
       view.classList.add("document"); view.tabIndex=0;
     }
     el.append(view,status); tasks.append(task);
@@ -102,8 +104,8 @@
     const home=w.id==="top", fresh=reset||!w.placed;
     const delta=(Array.from(labels.keys()).indexOf(w.id)%4)*15;
     const preferredWidth=home?clamp(W*.67,878,1000):w.id==="work"?811:732;
-    const preferredHeight=home?clamp(H*.82,H<641?521:588,675):w.id==="work"?clamp(H*.87,610,678):w.id==="contact"||w.id==="bin"?478:585;
-    const width=Math.min(W-24,fresh?preferredWidth:el.offsetWidth,home&&W>=990?W-216:W);
+    const preferredHeight=home?clamp(H*.82,H<641?521:588,675):w.id==="work"?clamp(H*.87,610,678):w.id==="bin"?285:w.id==="contact"?478:585;
+    const width=Math.min(W-24,fresh?(w.id==="bin"?472:preferredWidth):el.offsetWidth,home&&W>=990?W-216:W);
     const height=Math.min(H-24,fresh?preferredHeight:el.offsetHeight);
     const left=fresh?(W-width)/2+(home?0:delta+5):el.offsetLeft;
     const top=fresh?(H-height)/2+(home?0:delta-9):el.offsetTop;
@@ -158,7 +160,6 @@
     if(!w)return;
     dismiss();
     $("#folders").classList.remove("mobile-visible");
-    if (closed.delete(id)) updateBin();
     if(w.task.hidden){ tasks.append(w.task); w.task.hidden=false; }
     const entering=w.el.hidden; w.el.hidden=false;
     if(entering)place(w);
@@ -171,20 +172,11 @@
   function topVisible(){
     return [...win.values()].filter(w=>!w.el.hidden).sort((a,b)=>Number(b.el.style.zIndex)-Number(a.el.style.zIndex))[0];
   }
-  function updateBin(){
-    const list=$("#closed"); list.replaceChildren();
-    $("#bin-empty").textContent=closed.size?"Select a window to reopen it.":"The Recycle Bin is empty. Closed portfolio windows will appear here until you reload this page.";
-    for(const id of closed){
-      const b=action("recover","Restore "+labels.get(id),win.get(id).view.dataset.icon);
-      b.dataset.restore=id;list.append(b);
-    }
-  }
   function hide(w,close=false){
     if(!w)return;
     w.el.hidden=true;
     if(close) {
       w.task.hidden=true;w.placed=false;
-      if(w.id!=="bin"){closed.add(w.id);updateBin();}
     }
     const next=topVisible();
     if(next)raise(next,true,true);
@@ -372,80 +364,17 @@
     for(const b of [clock,timepiece])b.setAttribute("aria-expanded","true");
   }
 
-  // Local examples only. No real system counters or visitor data are collected.
-  const samples={
-    memory:{
-      story:"memory-reliability", unit:" MB", min:80, max:180,
-      prompt:"Does memory return to 100 MB?",
-      fail:[100,102,101,135,142,114,115,116,149,150,128,129,127,158,168,142,140],
-      pass:[100,102,101,135,142,101,100,101,137,138,101,102,100,136,142,101,100],
-      issue:"40 MB above baseline after 3 cycles.", fixed:"Back to 100 MB after 3 cycles."
-    },
-    data:{
-      story:"database-migrations", unit:" rows",min:0,max:120,
-      prompt:"Did all 100 rows reach the target?",
-      fail:[0,9,16,24,30,37,44,48,55,62,67,74,81,87,94,96,96],
-      pass:[0,9,16,24,30,37,44,48,55,62,67,74,81,87,94,96,100],
-      issue:"4 rows missing from the target.",fixed:"All 100 rows reached the target."
-    },
-    video:{
-      story:"video-streaming", unit:" fps",min:25,max:60,
-      prompt:"Does the stream hold 50 fps?",
-      fail:[50,50,50,50,41,49,50,50,49,37,47,50,50,42,48,50,50],
-      pass:Array(17).fill(50),
-      issue:"Frame rate drops as low as 37 fps.",fixed:"Steady at 50 fps throughout."
-    }
-  };
-  const run=$("#lab [data-action=run]"), result=$("#diagnosis"), scope=$(".scope");
-  let sample, phase, tick;
-  function plot(series){
-    const data=series.map((n,i)=>(15*i)+","+(56-52*(n-sample.min)/(sample.max-sample.min)));
-    const line="M"+data.join(" L");
-    $(".trace").setAttribute("d",line);
-    $(".trace-fill").setAttribute("d",line+" V60 H0 Z");
-    $(".measure").textContent=series[series.length-1]+sample.unit;
-  }
-  function selectSample(key){
-    clearTimeout(tick);
-    sample=samples[key];phase="ready";
-    all("[data-sample]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sample===key)));
-    $("#example").href="#"+sample.story;
-    result.textContent=sample.prompt;
-    scope.dataset.state=phase;
-    run.disabled=false;run.lastChild.textContent="Run test";
-    plot(sample.fail);
-  }
-  function runSample(){
-    if(run.disabled)return;
-    const retesting=phase==="issue", series=retesting?sample.pass:sample.fail;
-    run.disabled=true;
-    scope.dataset.state="running";
-    result.textContent=retesting?"Checking the fix…":"Running sample test…";
-    let count=0;
-    function next(){
-      count=motion?count+1:series.length;
-      plot(series.slice(0,count));
-      if(count<series.length){tick=setTimeout(next,75);return;}
-      phase=retesting?"fixed":"issue";
-      scope.dataset.state=phase;
-      result.textContent=sample[phase];
-      run.lastChild.textContent=retesting?"Run again":"Retest fix";
-      run.disabled=false;
-      chime();
-    }
-    next();
-  }
   const gadgets=$("#gadgets");
   function setGadgets(show){
     gadgets.hidden=!show;
     $("#surface").classList.toggle("plain",!show);
-    $("#start-menu [data-action=gadgets]").lastChild.textContent=show?"Hide widgets":"Show widgets";
+    $("#start-menu [data-action=gadgets]").lastChild.textContent=show?"Hide clock":"Show clock";
     if(show)animate(gadgets,[{opacity:0,transform:"translateY(9px)"},{opacity:1,transform:"none"}]);
   }
   function desktopMenu(x,y){
     dismiss();
     menu.replaceChildren(link("top","My Portfolio"),action("search","Search QA expertise"),
-      node("hr"),action("gadgets",gadgets.hidden?"Show widgets":"Hide widgets"),
+      node("hr"),action("gadgets",gadgets.hidden?"Show clock":"Hide clock"),
       action("theme",root.dataset.theme==="dark"?"Light mode":"Dark mode"),
       action("motion",motion?"Pause motion":"Enable motion"),node("hr"),link("help","Help and Support"));
     menu.hidden=false;
@@ -511,7 +440,6 @@
         if(!calOpen){calendar();$("[data-action=today]",cal).focus({preventScroll:true});}
         break;
       case "gadgets":setGadgets(gadgets.hidden);store("gadgets",gadgets.hidden?"off":"on");break;
-      case "run":runSample();break;
       case "sound":
         sound=!sound;chime();btn.setAttribute("aria-pressed",String(sound));
         btn.title=sound?"Turn sound off":"Turn sound on";btn.setAttribute("aria-label",btn.title);
@@ -522,7 +450,6 @@
       case "list":case "icons":$(".home").classList.toggle("list-view",id==="list");break;
       case "show":desktop();break;
       case "close":hide(active,true);break;
-      case "recover":openView(btn.dataset.restore);break;
       case "min":hide(active);break;
       case "max":maximize(active);break;
       case "back":if(index>0)openView(historyList[--index],false);break;
@@ -536,8 +463,7 @@
   document.addEventListener("click",e=>{
     const b=e.target.closest("a,button");
     if(!b)return;
-    if(b.dataset.sample){dismiss();selectSample(b.dataset.sample);}
-    else if(b.dataset.task){
+    if(b.dataset.task){
       dismiss();
       const w=win.get(b.dataset.task);
       if(active===w)hide(w);else openView(w.id);
@@ -606,7 +532,6 @@
     else animate($("#pointer svg"),[{transform:"scale(.78)"},{transform:"scale(1.22)"},{transform:"scale(1)"}]);
   });
   setTheme(read("desktop-theme")!=="luna");
-  selectSample("memory");
   $("[data-action=sound]").setAttribute("aria-pressed","false");
   root.classList.add("xp");
   fitViewport();queueFit();
