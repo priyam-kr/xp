@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://priyam-kr.github.io/xp/sitemap.xml
