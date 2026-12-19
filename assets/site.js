@@ -83,24 +83,30 @@
       if(id!=="contact") nav.append(link("contact","Contact Me","mail"));
       el.append(nav);
       view.classList.add("document"); view.tabIndex=0;
-    } else view.style.display="contents";
+    }
     el.append(view,status); tasks.append(task);
     win.set(id,{el,bar,view,status,task,id,placed:false});
   }
   function clamp(n,low,high){ return Math.max(low,Math.min(high,n)); }
   function place(w, reset=false) {
-    const el=w.el, W=desk.clientWidth, H=desk.clientHeight;
+    const el=w.el;
+    // Mobile windows are constrained by CSS on all four sides. A measurement taken
+    // before a browser toolbar settles must never become a permanent pixel offset.
+    if(narrow.matches){
+      for(const prop of ["left","top","width","height"])el.style.removeProperty(prop);
+      w.placed=false;
+      return;
+    }
     if(el.classList.contains("max")) return;
-    const home=w.id==="top", small=narrow.matches, fresh=reset||!w.placed;
+    const W=desk.clientWidth, H=desk.clientHeight;
+    const home=w.id==="top", fresh=reset||!w.placed;
     const delta=(Array.from(labels.keys()).indexOf(w.id)%4)*15;
     const preferredWidth=home?clamp(W*.67,878,1000):w.id==="work"?811:732;
     const preferredHeight=home?clamp(H*.82,H<641?521:588,675):w.id==="work"?clamp(H*.87,610,678):w.id==="contact"||w.id==="bin"?478:585;
-    const margin=small?5:12;
-    const width=Math.min(W-2*margin,small?W:(fresh?preferredWidth:el.offsetWidth),!small&&home&&W>=990?W-216:W);
-    const height=Math.min(H-2*margin,small?(home?Math.min(H,Math.max(595,H*.87)):H):(fresh?preferredHeight:el.offsetHeight));
-    const dx=home||small?0:delta+5,dy=home||small?0:delta-9;
-    const left=fresh||small?(W-width)/2+dx:el.offsetLeft;
-    const top=fresh||small?(H-height)/2+dy:el.offsetTop;
+    const width=Math.min(W-24,fresh?preferredWidth:el.offsetWidth,home&&W>=990?W-216:W);
+    const height=Math.min(H-24,fresh?preferredHeight:el.offsetHeight);
+    const left=fresh?(W-width)/2+(home?0:delta+5):el.offsetLeft;
+    const top=fresh?(H-height)/2+(home?0:delta-9):el.offsetTop;
     Object.assign(el.style,{width:Math.round(width)+"px",height:Math.round(height)+"px",
       left:Math.round(clamp(left,0,W-width))+"px",top:Math.round(clamp(top,0,H-height))+"px"});
     w.placed=true;
@@ -122,6 +128,7 @@
       w.el.inert=narrow.matches&&!top;
       w.el.classList.toggle("printing",top);
     });
+    $("#surface").classList.toggle("busy",!!active);
     $("#shortcuts").inert=!!active&&narrow.matches;
     $("#display").inert=!!active&&narrow.matches;
     $("[data-action=back]").disabled=index<=0;
@@ -130,7 +137,8 @@
   }
   function address(id){
     if(booting)return;
-    const dest="#"+(id||"desktop");
+    const dest=document.body.dataset.initial==="desktop"&&(!id||id==="top")
+      ?location.pathname+location.search:"#"+(id||"desktop");
     if(location.hash===dest||(!location.hash && id===document.body.dataset.initial))return;
     try { window.history.replaceState(null,"",dest); } catch {}
   }
@@ -191,7 +199,10 @@
       $("#shortcuts a").focus({preventScroll:true});
     } else {
       const toRestore=savedDesktop.filter(id=>!win.get(id).task.hidden);
-      if(!toRestore.length)toRestore.push("top");
+      if(!toRestore.length){
+        notice("Select a desktop icon to open a window.");
+        return;
+      }
       toRestore.forEach(id=>openView(id,true,false));
     }
   }
@@ -207,7 +218,29 @@
     else side.hidden=!side.hidden;
     syncPanes();
   }
+  // Some mobile browsers resize only the visual viewport when their controls
+  // or keyboard appear. Respect pinch zoom instead of chasing its dimensions.
+  const viewport=window.visualViewport;
+  function fitViewport(){
+    if(!narrow.matches || (viewport && Math.abs(viewport.scale-1)>.02)){
+      root.style.removeProperty("--visible-height");
+      return;
+    }
+    const height=viewport?.height||window.innerHeight;
+    if(height>0)root.style.setProperty("--visible-height",Math.floor(height)+"px");
+  }
+  let fitFrame=0;
+  function queueFit(){
+    if(fitFrame)return;
+    fitFrame=requestAnimationFrame(()=>{fitFrame=0;fitViewport();});
+  }
+  viewport?.addEventListener("resize",queueFit);
+  window.addEventListener("pageshow",queueFit);
+  window.addEventListener("orientationchange",queueFit);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)queueFit();});
   function resize(){
+    fitViewport();queueFit();
+    gesture=null;
     for(const w of win.values()){
       w.placed=false;if(!w.el.hidden)place(w,true);
     }
@@ -218,7 +251,7 @@
     if(e.target.closest(".bar")&&!e.target.closest("button"))maximize(active);
   });
   document.addEventListener("pointerdown",e=>{
-    if(!e.target.closest(".popup,[data-menu],#start,#clock"))dismiss();
+    if(!e.target.closest(".popup,[data-menu],#start,[data-action=clock]"))dismiss();
     const el=e.target.closest(".window");
     if(!el)return;
     const w=win.get(el.dataset.window);
@@ -283,6 +316,7 @@
   document.addEventListener("visibilitychange",()=>slide(currentSlide));
   function setTheme(dark){
     root.dataset.theme=dark?"dark":"luna";
+    $('meta[name="theme-color"]').content=dark?"#121b46":"#165ad0";
     const name=dark?"Light mode":"Dark mode";
     for(const b of all("[data-action=theme]")){
       b.replaceChildren(icon(dark?"sun":"moon"));
@@ -300,27 +334,136 @@
     if(!on)root.classList.remove("using-mouse");
     slide(currentSlide);
   }
+  const timepiece=$("#timepiece"), cal=$("#calendar");
+  let monthShown, lastDay;
   function updateClock(){
-    const now=new Date();
-    clock.textContent=now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
-    clock.title=now.toLocaleDateString("en-GB",{dateStyle:"full"});
-    clock.setAttribute("aria-label",clock.textContent+", "+clock.title);
+    const now=new Date(), day=now.toDateString();
+    const hours=now.getHours(), mins=now.getMinutes(), secs=now.getSeconds();
+    $("#second").style.transform="rotate("+secs*6+"deg)";
+    $("#minute").style.transform="rotate("+mins*6+"deg)";
+    $("#hour").style.transform="rotate("+(hours*30+mins/2)+"deg)";
+    if(day!==lastDay){
+      lastDay=day;
+      clock.title=now.toLocaleDateString("en-GB",{dateStyle:"full"});
+      $("#weekday").textContent=now.toLocaleDateString("en-GB",{weekday:"long"});
+      $("#today").textContent=now.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+      if(!cal.hidden)calendar(monthShown);
+    }
+    const time=now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+    if(clock.textContent!==time){
+      $("#digital").textContent=clock.textContent=time;
+      clock.setAttribute("aria-label",time+", "+clock.title);
+    }
   }
-  function calendar(){
-    const now=new Date(), cal=$("#calendar"), days=node("div");
-    const month=now.getMonth(),year=now.getFullYear();
-    cal.replaceChildren(node("strong","",now.toLocaleString("en-GB",{month:"long",year:"numeric"})),days);
+  function calendar(date=new Date()){
+    const month=date.getMonth(), year=date.getFullYear(), now=new Date(), days=$(".dates",cal);
+    monthShown=new Date(year,month,1);
+    $("strong",cal).textContent=monthShown.toLocaleString("en-GB",{month:"long",year:"numeric"});
+    days.replaceChildren();
     for(const d of ["Su","Mo","Tu","We","Th","Fr","Sa"])days.append(node("b","",d));
-    const first=new Date(year,month,1).getDay(),last=new Date(year,month+1,0).getDate();
-    for(let d=1-first;d<=last;d++)days.append(node("span",d===now.getDate()?"today":"",d>0?String(d):""));
-    cal.hidden=false;clock.setAttribute("aria-expanded","true");
+    const first=monthShown.getDay(),last=new Date(year,month+1,0).getDate();
+    for(let d=1-first;d<=last;d++){
+      const today=d===now.getDate() && month===now.getMonth() && year===now.getFullYear();
+      const day=node("span",today?"today":"",d>0?String(d):"");
+      if(today)day.setAttribute("aria-current","date");
+      days.append(day);
+    }
+    cal.hidden=false;
+    for(const b of [clock,timepiece])b.setAttribute("aria-expanded","true");
   }
 
-
+  // Local examples only. No real system counters or visitor data are collected.
+  const samples={
+    memory:{
+      story:"memory-reliability", unit:" MB", min:80, max:180,
+      prompt:"Does memory return to 100 MB?",
+      fail:[100,102,101,135,142,114,115,116,149,150,128,129,127,158,168,142,140],
+      pass:[100,102,101,135,142,101,100,101,137,138,101,102,100,136,142,101,100],
+      issue:"40 MB above baseline after 3 cycles.", fixed:"Back to 100 MB after 3 cycles."
+    },
+    data:{
+      story:"database-migrations", unit:" rows",min:0,max:120,
+      prompt:"Did all 100 rows reach the target?",
+      fail:[0,9,16,24,30,37,44,48,55,62,67,74,81,87,94,96,96],
+      pass:[0,9,16,24,30,37,44,48,55,62,67,74,81,87,94,96,100],
+      issue:"4 rows missing from the target.",fixed:"All 100 rows reached the target."
+    },
+    video:{
+      story:"video-streaming", unit:" fps",min:25,max:60,
+      prompt:"Does the stream hold 50 fps?",
+      fail:[50,50,50,50,41,49,50,50,49,37,47,50,50,42,48,50,50],
+      pass:Array(17).fill(50),
+      issue:"Frame rate drops as low as 37 fps.",fixed:"Steady at 50 fps throughout."
+    }
+  };
+  const run=$("#lab [data-action=run]"), result=$("#diagnosis"), scope=$(".scope");
+  let sample, phase, tick;
+  function plot(series){
+    const data=series.map((n,i)=>(15*i)+","+(56-52*(n-sample.min)/(sample.max-sample.min)));
+    const line="M"+data.join(" L");
+    $(".trace").setAttribute("d",line);
+    $(".trace-fill").setAttribute("d",line+" V60 H0 Z");
+    $(".measure").textContent=series[series.length-1]+sample.unit;
+  }
+  function selectSample(key){
+    clearTimeout(tick);
+    sample=samples[key];phase="ready";
+    all("[data-sample]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sample===key)));
+    $("#example").href="#"+sample.story;
+    result.textContent=sample.prompt;
+    scope.dataset.state=phase;
+    run.disabled=false;run.lastChild.textContent="Run test";
+    plot(sample.fail);
+  }
+  function runSample(){
+    if(run.disabled)return;
+    const retesting=phase==="issue", series=retesting?sample.pass:sample.fail;
+    run.disabled=true;
+    scope.dataset.state="running";
+    result.textContent=retesting?"Checking the fix…":"Running sample test…";
+    let count=0;
+    function next(){
+      count=motion?count+1:series.length;
+      plot(series.slice(0,count));
+      if(count<series.length){tick=setTimeout(next,75);return;}
+      phase=retesting?"fixed":"issue";
+      scope.dataset.state=phase;
+      result.textContent=sample[phase];
+      run.lastChild.textContent=retesting?"Run again":"Retest fix";
+      run.disabled=false;
+      chime();
+    }
+    next();
+  }
+  const gadgets=$("#gadgets");
+  function setGadgets(show){
+    gadgets.hidden=!show;
+    $("#surface").classList.toggle("plain",!show);
+    $("#start-menu [data-action=gadgets]").lastChild.textContent=show?"Hide widgets":"Show widgets";
+    if(show)animate(gadgets,[{opacity:0,transform:"translateY(9px)"},{opacity:1,transform:"none"}]);
+  }
+  function desktopMenu(x,y){
+    dismiss();
+    menu.replaceChildren(link("top","My Portfolio"),action("search","Search QA expertise"),
+      node("hr"),action("gadgets",gadgets.hidden?"Show widgets":"Hide widgets"),
+      action("theme",root.dataset.theme==="dark"?"Light mode":"Dark mode"),
+      action("motion",motion?"Pause motion":"Enable motion"),node("hr"),link("help","Help and Support"));
+    menu.hidden=false;
+    const rect=desk.getBoundingClientRect();
+    menu.style.left=clamp(x,rect.left,rect.right-menu.offsetWidth)+"px";
+    menu.style.top=clamp(y,rect.top,rect.bottom-menu.offsetHeight)+"px";
+    menu.firstElementChild.focus({preventScroll:true});
+  }
+  document.addEventListener("contextmenu",e=>{
+    if(!e.target.matches("body,#surface,#shortcuts,#gadgets"))return;
+    e.preventDefault();
+    desktopMenu(e.clientX,e.clientY);
+  });
   function dismiss(){
     for(const popup of all(".popup"))popup.hidden=true;
     if(lastMenu){lastMenu.classList.remove("selected");lastMenu.setAttribute("aria-expanded","false");lastMenu=null;}
     $("#start").setAttribute("aria-expanded","false");clock.setAttribute("aria-expanded","false");
+    timepiece.setAttribute("aria-expanded","false");
   }
   function showMenu(b){
     const rect=b.getBoundingClientRect();
@@ -350,7 +493,11 @@
     }
   }
   function doAction(id,btn){
-    const startOpen=!startMenu.hidden,calOpen=!$("#calendar").hidden;
+    if(id==="previous"||id==="next"||id==="today"){
+      calendar(id==="today"?new Date():new Date(monthShown.getFullYear(),monthShown.getMonth()+(id==="next"?1:-1),1));
+      return;
+    }
+    const startOpen=!startMenu.hidden,calOpen=!cal.hidden;
     dismiss();
     switch(id){
       case "start":
@@ -360,12 +507,16 @@
           $("a",startMenu).focus({preventScroll:true});
         }
         break;
-      case "clock":if(!calOpen)calendar();break;
+      case "clock":
+        if(!calOpen){calendar();$("[data-action=today]",cal).focus({preventScroll:true});}
+        break;
+      case "gadgets":setGadgets(gadgets.hidden);store("gadgets",gadgets.hidden?"off":"on");break;
+      case "run":runSample();break;
       case "sound":
         sound=!sound;chime();btn.setAttribute("aria-pressed",String(sound));
         btn.title=sound?"Turn sound off":"Turn sound on";btn.setAttribute("aria-label",btn.title);
         notice("Window sounds "+(sound?"on":"off"));break;
-      case "theme":setTheme(root.dataset.theme!=="dark");store("theme",root.dataset.theme);break;
+      case "theme":setTheme(root.dataset.theme!=="dark");store("desktop-theme",root.dataset.theme);break;
       case "motion":setMotion(!motion);store("motion",root.dataset.motion);break;
       case "folders":toggleFolders();break;
       case "list":case "icons":$(".home").classList.toggle("list-view",id==="list");break;
@@ -385,7 +536,8 @@
   document.addEventListener("click",e=>{
     const b=e.target.closest("a,button");
     if(!b)return;
-    if(b.dataset.task){
+    if(b.dataset.sample){dismiss();selectSample(b.dataset.sample);}
+    else if(b.dataset.task){
       dismiss();
       const w=win.get(b.dataset.task);
       if(active===w)hide(w);else openView(w.id);
@@ -422,8 +574,11 @@
   function route(){
     const raw=location.hash.slice(1)||document.body.dataset.initial;
     const id=({skills:"toolkit",process:"approach",experience:"about",main:"top"})[raw]||raw;
-    if(id==="desktop"){if(active)desktop();return;}
-    openView(win.has(id)?id:"top",true,false);
+    if(id==="desktop"||(!win.has(id)&&document.body.dataset.initial==="desktop")){
+      if(active)desktop();else updateTasks();
+      return;
+    }
+    openView(win.has(id)?id:document.body.dataset.initial,true,false);
   }
   window.addEventListener("hashchange",route);
   // Match the pointer tip precisely. The trail is transient and suppressed on touch and drag.
@@ -450,10 +605,13 @@
     if(e.pointerType!=="mouse")root.classList.remove("using-mouse");
     else animate($("#pointer svg"),[{transform:"scale(.78)"},{transform:"scale(1.22)"},{transform:"scale(1)"}]);
   });
-  setTheme(read("theme")==="dark");
+  setTheme(read("desktop-theme")!=="luna");
+  selectSample("memory");
   $("[data-action=sound]").setAttribute("aria-pressed","false");
   root.classList.add("xp");
-  updateClock();setInterval(updateClock,15000);
-  if(location.hash!=="#desktop")openView("top",true,false);
+  fitViewport();queueFit();
+  updateClock();setInterval(()=>{if(!document.hidden)updateClock();},1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateClock();});
   route();booting=false;setMotion(motion);
+  setGadgets(read("gadgets")!=="off");
 })();

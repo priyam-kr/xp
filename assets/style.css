@@ -82,6 +82,10 @@ a,button,summary,.bar{-webkit-tap-highlight-color:transparent;user-select:none}
 .status span+span{border-left:1px solid var(--line);box-shadow:-1px 0 var(--shine);min-width:150px;--size:17px}
 .grip{width:19px;height:19px;align-self:flex-end;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,#fff 3px 4px,#918f80 4px 5px);clip-path:polygon(100% 0,100% 100%,0 100%)}
 .max .grip{visibility:hidden}
+/* Keep the Explorer chrome and the scrolling pane in one bounded flex column. */
+.xp #top{display:flex;flex:1 1 0;flex-direction:column;min-width:0;min-height:0}
+.xp .explorer{flex:1 1 0;min-width:0}
+.xp .home,.xp .document{min-height:0;overscroll-behavior-y:contain}
 /* XP task pane */
 .explorer{display:flex;flex:1;min-height:0;border:1px solid #7996b9;background:var(--paper)}
 #folders{width:clamp(215px,25.5%,244px);flex-shrink:0;background:var(--side);overflow:auto;padding:15px 13px;scrollbar-width:thin}
@@ -236,6 +240,49 @@ hr{border:none;border-top:1px solid var(--stripe);margin:4px 7px}
  .welcome{flex-direction:column;text-align:center;gap:3px}.welcome img{width:65px}
  .address button{font-size:0}
 }
+/* On phones the browser owns the viewport, and the taskbar owns the bottom edge.
+   No precomputed window coordinates survive a change in the visible height. */
+@media screen and (max-width:760px),screen and (max-height:530px){
+ html.xp{
+   --top-safe:env(safe-area-inset-top,0px);
+   --left-safe:env(safe-area-inset-left,0px);
+   --right-safe:env(safe-area-inset-right,0px);
+   --bottom-safe:env(safe-area-inset-bottom,0px);
+   --bar:calc(40px + var(--bottom-safe));
+   overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;
+ }
+ .xp body{position:fixed;inset:0 0 auto;max-height:var(--visible-height,100vh)}
+ .xp #main{inset:var(--top-safe) var(--right-safe) var(--bar) var(--left-safe)}
+ .xp #main>.window:not(.max){inset:5px!important;width:auto!important;height:auto!important}
+ .xp #main>.window:not(.active){visibility:hidden}
+ .xp #shortcuts{left:calc(7px + var(--left-safe));top:calc(10px + var(--top-safe))}
+ .xp #display{right:var(--right-safe);top:calc(8px + var(--top-safe))}
+ .xp #taskbar{padding:0 var(--right-safe) var(--bottom-safe) var(--left-safe)}
+ .xp .popup{max-height:calc(100% - var(--bar) - var(--top-safe) - 3px)}
+ .xp #start-menu{left:var(--left-safe);max-width:calc(100% - var(--left-safe) - var(--right-safe))}
+ .xp #calendar{right:var(--right-safe)}
+ .xp .home{display:block;overflow-y:auto}
+ .xp .welcome{flex-direction:row;text-align:left;gap:12px;justify-content:flex-start;padding-block:18px}
+ .xp .welcome img{width:clamp(60px,20vw,104px);flex-shrink:0}
+ .xp .welcome div{min-width:0}
+ .xp .welcome h1{font-size:clamp(23px,7vw,34px)}
+ .xp .welcome .role{margin:3px 0 5px}
+ .xp .address select,.xp #finder :is(input,select){font-size:16px}
+ .xp #finder input{width:100%}
+ .xp .tiles a{min-height:44px}
+}
+@media screen and (max-width:460px) and (max-height:710px){
+ .xp .welcome{padding-block:10px;gap:9px}
+ .xp .welcome img{width:17vw}
+ .xp .welcome p{line-height:1.3}
+ .xp .tiles a{--size:42px;padding-block:3px}
+ .xp .tiles{padding-block:3px 5px}
+}
+@media screen and (max-height:460px){
+ .xp .address,.xp .status{display:none}
+ .xp .welcome{padding-block:10px}
+ .xp #folders.mobile-visible{top:104px;bottom:3px}
+}
 @media(max-width:760px),(max-height:530px){
  .grip{visibility:hidden}.bar{cursor:auto;height:37px}.bar button{width:27px;height:27px}.bar button:before{margin:1px}
  .bar [data-action=close]:after{margin:1px}.quick{display:none}#tasks{padding-inline:5px}
@@ -296,4 +343,179 @@ hr{border:none;border-top:1px solid var(--stripe);margin:4px 7px}
  .welcome p{line-height:1.3;max-width:51ch}
  .tiles{padding-block:1px 5px}
  .tiles a{--size:45px;gap:2px;padding-block:2px}
+}
+
+/* Desktop and gadgets. Small displays get their own scrollable desktop,
+   independent of the bounded windows and the always-visible taskbar. */
+html:not(.xp) #surface,.busy :is(.signature,#gadgets){display:none}
+#surface{
+ position:absolute;inset:var(--top-safe,0px) var(--right-safe,0px) var(--bar) var(--left-safe,0px);
+ display:grid;grid-template-columns:118px minmax(0,1fr) clamp(252px,22vw,310px);
+ grid-template-areas:"shortcuts signature gadgets";align-items:center;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ color:white;text-shadow:0 1px 3px #081937bf
+}
+#surface.busy{overflow:hidden}
+#surface.plain{grid-template-columns:118px minmax(0,1fr) 118px}
+#surface #shortcuts{position:static;grid-area:shortcuts;align-self:start;flex-wrap:nowrap;padding:12px 0 8px 7px;gap:clamp(3px,1.4vh,17px)}
+#surface #display{inset:9px 6px auto auto;width:94px;--size:31px;gap:3px;font-size:13px}
+#surface a,#surface button{-webkit-touch-callout:default}
+.signature{
+ grid-area:signature;justify-self:center;display:flex;gap:clamp(10px,1.35vw,25px);align-items:flex-start;
+ padding:8px;text-decoration:none;color:white;margin-bottom:clamp(25px,12vh,190px);
+ font:16px/1.1 "Trebuchet MS",Tahoma,Arial,sans-serif;text-shadow:0 2px 4px #06103670,0 1px 1px #122457cc;
+ transition:transform .23s
+}
+.signature>.ico{--size:clamp(74px,8.5vw,144px);filter:drop-shadow(2px 5px 5px #06113370);transition:transform .28s}
+.signature strong{display:block;font-size:clamp(34px,4.8vw,84px);letter-spacing:-.055em;line-height:1.12;white-space:nowrap}
+.signature .job{display:block;font-size:clamp(19px,2vw,32px);margin:5px 0 0 3px;letter-spacing:.012em}
+.signature .job:after{content:"";display:block;margin:clamp(14px,2.4vh,28px) 0 11px;height:1px;background:linear-gradient(90deg,#fff9,#fff1)}
+.signature .enter{font:bold clamp(15px,1.18vw,20px)/1.3 Tahoma,Arial,sans-serif;gap:10px;--size:29px;flex-direction:row-reverse;justify-content:flex-end;padding:4px}
+.signature .enter .ico{transition:transform .2s;filter:drop-shadow(1px 2px 2px #0b264389)}
+.signature:hover>.ico{transform:rotate(-6deg) scale(1.06)}
+.signature:hover .enter .ico{transform:translateX(6px)}
+.signature:active{transform:scale(.97)}
+#gadgets{
+ grid-area:gadgets;display:flex;flex-direction:column;gap:clamp(15px,3vh,30px);
+ margin:80px clamp(14px,2vw,42px) 48px 0;align-items:stretch;min-width:0
+}
+#timepiece{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px);justify-content:center;color:white;text-shadow:0 2px 4px #051f49,0 0 12px #112d55a6;border-radius:12px;padding:4px 0;transition:background .18s}
+#timepiece:hover{background:#aacdff24}
+.dial{
+ position:relative;flex:none;width:clamp(94px,8.6vw,132px);aspect-ratio:1;
+ border-radius:50%;background:linear-gradient(150deg,#fff 4%,#8299b5 36%,#31466b 54%,#e8f1ff 80%,#51687e);
+ box-shadow:0 4px 9px #07193683,0 0 0 1px #1c2a4199,inset 0 0 0 1px #fff8;
+ font:bold 13px/1 Arial,sans-serif;text-shadow:none;color:#142543;transition:transform .2s
+}
+#timepiece:hover .dial{transform:scale(1.04)}
+.face,.face:before,.face:after,.dial:after,.dial:before{position:absolute;content:"";border-radius:50%}
+.face{inset:6%;background:radial-gradient(circle at 50% 80%,#cadcf2,#fff 64%,#a2b3c8);box-shadow:inset 0 2px 5px #16213b93,0 1px 2px white,0 0 0 1px #3c4a62}
+.face:before,.face:after{inset:4%;background:repeating-conic-gradient(#38425a 0deg 1deg, transparent 1deg 6deg);-webkit-mask:radial-gradient(circle closest-side,transparent 92%,black 94%);mask:radial-gradient(circle closest-side,transparent 92%,black 94%)}
+.face:after{background:repeating-conic-gradient(#101b30 0deg 2deg,transparent 2deg 30deg);-webkit-mask:radial-gradient(circle closest-side,transparent 88%,black 90%);mask:radial-gradient(circle closest-side,transparent 88%,black 90%)}
+.face b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.face b:first-child{top:19%}.face b:nth-child(2){left:82%}.face b:nth-child(3){top:81%}.face b:nth-child(4){left:18%}
+.dial i{position:absolute;bottom:50%;left:calc(50% - 2px);width:4px;background:#112543;height:23%;border-radius:3px;transform-origin:50% 100%;box-shadow:1px 1px 1px #17224844}
+.dial #minute{height:33%;width:3px;left:calc(50% - 1.5px)}
+.dial #second{height:38%;width:1.5px;left:calc(50% - .75px);background:#d33321}
+.dial:after{inset:47%;background:#bf2814;box-shadow:0 0 0 1px #5e1c18}
+[data-motion=off] #second{display:none}
+.readout{display:grid;gap:2px;font-size:clamp(13px,1vw,16px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.readout strong{font:bold clamp(21px,1.8vw,30px)/1.15 "Trebuchet MS",Arial,sans-serif;letter-spacing:-.04em;margin-bottom:4px}
+#weekday{font-weight:bold}
+#lab{
+ padding:11px 13px 13px;font:14px/1.3 Tahoma,Arial,sans-serif;border-radius:13px;
+ background:linear-gradient(135deg,#536e9bdd,#172a51ee 35%,#0a1735f5 90%,#304567ef);
+ border:1px solid #97bbebba;box-shadow:inset 0 1px 2px #fff4,inset 0 0 0 3px #98bbff12,0 5px 13px #080e284d
+}
+.lab-head,.lab-tabs,.lab-foot{display:flex;align-items:center;justify-content:space-between}
+.lab-head{margin:0 1px 10px;font-size:13px;color:#ccddf9}
+.lab-head strong{--size:25px;color:white;font-size:17px}
+.lab-tabs{padding:2px;border-radius:5px;background:#0c1a35;box-shadow:inset 0 1px 3px #020716,0 1px #ffffff36}
+.lab-tabs button{flex:1;padding:6px 0;font-size:13px;border-radius:4px;color:#d9e6ff;text-align:center}
+.lab-tabs button:hover{background:#2a4579}
+.lab-tabs button[aria-pressed=true]{background:linear-gradient(#70affe,#296ad2 45%,#2054ad);box-shadow:inset 0 1px #a0ceff;color:white}
+.scope{
+ position:relative;color:#6cff88;height:clamp(62px,8.8vh,94px);margin:11px 0 8px;overflow:hidden;
+ border:1px solid #051326;box-shadow:0 1px #92b4e063,inset 0 3px 4px #020d22b0;
+ background-color:#031e22;background-image:linear-gradient(#17403a 1px,transparent 1px),linear-gradient(90deg,#17403a 1px,transparent 1px);
+ background-size:10% 25%;border-radius:3px
+}
+.scope[data-state=issue]{color:#ffd36e}
+.scope svg{display:block;width:100%;height:100%}
+.trace-fill{fill:currentColor;opacity:.12}
+.trace{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 0 3px currentColor)}
+.measure{position:absolute;top:3px;right:4px;font:bold 13px Consolas,monospace;background:#041d24df;padding:1px 3px}
+.scope[data-state=ready]:after{content:"";position:absolute;top:0;bottom:0;width:18%;background:linear-gradient(90deg,transparent,#95ffd126);animation:scan 4s linear infinite}
+@keyframes scan{from{left:-19%}to{left:101%}}
+#diagnosis{font-size:14px;min-height:2.55em;line-height:1.28;margin:0 0 5px;color:#edf5ff}
+.lab-foot{gap:5px}
+.lab-foot button{border:1px solid #8faad2;border-radius:5px;--size:16px;font:bold 13px/1.25 Tahoma,Arial,sans-serif;gap:5px;padding:7px;background:linear-gradient(#516c9c,#233c6b 53%,#284579);box-shadow:0 1px 3px #0003,inset 0 1px #eff8ff5c}
+.lab-foot button:not(:disabled):hover{filter:brightness(1.25)}
+.lab-foot button:active,.lab-tabs button:active{transform:translateY(1px)}
+.lab-foot a{font-size:13px;color:#c7e3ff;padding:6px 0}
+.lab-foot a:hover{color:white}
+#calendar header{display:flex;align-items:center;justify-content:space-between}
+#calendar header button{width:36px;height:34px;text-align:center;font-size:24px;line-height:1}
+#calendar button:hover{background:var(--hover)}
+#calendar [data-action=today]{display:block;margin:7px auto 0;padding:6px 14px;color:var(--link)}
+#calendar .today{border-radius:4px;font-weight:bold}
+#menu hr{margin:3px 1px}
+@media (max-width:1020px){
+ #surface{grid-template-columns:104px minmax(0,1fr) 250px}
+ .signature{flex-direction:column;align-items:center;text-align:center;gap:8px}
+ .signature .enter{justify-content:center}
+ .signature>.ico{--size:82px}
+ #gadgets{margin-right:14px}
+}
+@media (max-height:650px){
+ #surface #shortcuts{gap:2px}#surface #shortcuts a{padding-block:3px;--size:38px}
+ #gadgets{gap:9px;margin-block:71px 10px}
+ #timepiece .dial{width:84px}
+ .scope{height:53px}
+}
+@media(max-width:760px),(max-height:530px){
+ #surface #display{width:78px;right:2px;top:5px;--size:26px;font-size:12px}
+ #surface.busy{visibility:hidden}
+ .lab-tabs button{padding-block:8px}
+}
+@media (max-width:740px),(max-height:530px) {
+ #surface,#surface.plain{
+   grid-template-areas:"signature" "shortcuts" "gadgets";grid-template-columns:minmax(0,1fr);
+   align-content:space-evenly;justify-items:center;gap:8px;padding:7px 0 10px
+ }
+ #surface .signature{margin:0;flex-direction:row;text-align:left;justify-self:start;gap:10px;padding:5px 0 5px clamp(10px,5vw,33px)}
+ .signature>.ico{--size:clamp(42px,13vw,70px)}
+ .signature strong{font-size:clamp(25px,7.4vw,37px)}
+ .signature .job{font-size:clamp(14px,4.25vw,18px);margin:3px 0 0 1px}
+ .signature .job:after,.signature .enter{display:none}
+ #surface #shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:5px 0;width:min(100%,445px);align-self:center}
+ #surface #shortcuts a{width:auto;justify-content:center;align-items:center;padding:4px 0;--size:clamp(39px,6.4vh,56px);font-size:14px}
+ #surface #shortcuts .shortcut:after{bottom:24px}
+ #gadgets{margin:0;width:min(88%,345px);gap:11px}
+ #timepiece{padding:0;gap:19px}
+ #timepiece .dial{width:clamp(76px,11vh,105px);font-size:11px}
+ .readout{gap:0;font-size:14px}.readout strong{font-size:22px;margin:0}
+ #lab{padding:9px 13px 11px}
+ .lab-head{margin-bottom:6px}
+ .scope{height:clamp(45px,7.7vh,74px);margin:8px 0 6px}
+ #diagnosis{min-height:1.3em}
+ .lab-foot button{padding:8px 11px}
+ #surface.plain{align-content:start;gap:35px}
+}
+@media(max-width:740px) and (max-height:650px), (max-height:530px){
+ #surface{gap:5px;padding-block:5px 9px}
+ #surface #shortcuts{gap:2px}
+ #surface #shortcuts a{--size:36px;font-size:13px;gap:3px}
+ #timepiece .dial{width:69px;font-size:10px}
+ #gadgets{gap:8px}
+ #lab{padding-block:7px}
+ .lab-head{margin-bottom:4px}
+ .scope{height:42px;margin-block:6px}
+}
+@media(min-width:540px) and (max-height:530px){
+ #surface,#surface.plain{grid-template-areas:"signature gadgets" "shortcuts gadgets";grid-template-columns:1fr minmax(245px,38%);align-content:safe center;padding:6px 12px;gap:6px 12px}
+ #surface #display{position:static;grid-area:signature;justify-self:end}
+ #surface .signature{padding-left:0}
+ .signature>.ico{--size:39px}.signature strong{font-size:clamp(20px,3.3vw,31px)}.signature .job{font-size:14px}
+ #gadgets{width:100%}
+ #surface #shortcuts a{font-size:13px}
+ .lab-tabs button{padding:6px 0}
+ #lab{padding:6px 10px}
+ #diagnosis{font-size:13px}
+ #surface.plain{grid-template-columns:1fr;grid-template-areas:"signature" "shortcuts"}
+}
+@media(max-width:355px){
+ #surface .signature{gap:7px;padding-left:10px}
+ #surface #shortcuts a{font-size:13px}
+ #surface #display{width:69px}
+}
+@media(min-width:540px) and (max-height:365px) {
+ #timepiece .dial{width:55px;font-size:9px}
+ #timepiece .readout{font-size:12px;line-height:1.2}
+ #timepiece .readout strong{font-size:18px}
+ #gadgets{gap:5px}
+ .scope{height:38px}
+ #lab{padding:5px 8px}
+ #lab .lab-foot button{padding:6px 8px}
+ #lab .lab-tabs button{padding:5px 0}
 }

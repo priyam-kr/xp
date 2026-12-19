@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="luna" data-motion="on">
+<html lang="en" data-theme="dark" data-motion="on">
 <head>
 <meta charset="utf-8">
 <base href="https://priyam-kr.github.io/xp/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#165ad0">
+<meta name="theme-color" content="#121b46">
 <title>Page not found — Priyam Kumar</title>
 <meta name="description" content="Return to Priyam Kumar’s QA portfolio.">
 <meta name="author" content="Priyam Kumar">
@@ -14,9 +14,9 @@
 <meta property="og:url" content="https://priyam-kr.github.io/xp/404.html">
 <link rel="canonical" href="https://priyam-kr.github.io/xp/404.html">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="stylesheet" href="assets/style.css?v=xp2">
+<link rel="stylesheet" href="assets/style.css?v=xp4">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Priyam Kumar", "jobTitle": "QA Testing Engineer", "email": "priyamkr91@gmail.com", "sameAs": ["https://www.linkedin.com/in/priyamkr91/"], "alumniOf": {"@type": "CollegeOrUniversity", "name": "G.L. Bajaj Institute of Technology and Management"}, "knowsAbout": ["Software testing", "Database migration testing", "Broadcast workflows", "Windows diagnostics", "UMDH heap-delta analysis", "ANTS Memory Profiler", "GFlags", "ProcDump", "Regression testing", "AutoIt v3", "Batch scripting", "PowerShell"]}</script>
-<script defer src="assets/site.js?v=xp1"></script>
+<script defer src="assets/site.js?v=xp4"></script>
 </head>
 <body data-initial="missing">
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
@@ -140,6 +140,13 @@
 <symbol id="i-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="url(#gold)"/><path d="M32 1v8m0 46v8M1 32h8m46 0h8M9 9l6 6m34 34 6 6M9 55l6-6m34-34 6-6" stroke="#ffcf30" stroke-width="5"/></symbol>
 </svg>
 
+<div id="surface">
+<a class="signature" href="#top" aria-label="Open Priyam Kumar’s portfolio">
+  <svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>
+  <span><strong>Priyam Kumar</strong><span class="job">QA Testing Engineer</span>
+    <span class="enter" data-pic="go">Open My Portfolio</span>
+  </span>
+</a>
 <nav id="shortcuts" aria-label="Desktop shortcuts">
   <a href="#top" data-pic="pc">My Portfolio</a>
   <a href="#work" data-pic="expertise">QA Expertise</a>
@@ -148,7 +155,33 @@
   <a href="https://www.linkedin.com/in/priyamkr91/" data-pic="linkedin" class="shortcut" target="_blank" rel="noopener">LinkedIn</a>
   <a href="#bin" data-pic="bin">Recycle Bin</a>
 </nav>
-<button id="display" data-action="theme" data-pic="moon" title="Switch to dark mode">Dark mode</button>
+<button id="display" data-action="theme" data-pic="sun" title="Switch to light mode">Light mode</button>
+<aside id="gadgets" aria-label="Desktop widgets">
+  <button id="timepiece" data-action="clock" aria-controls="calendar" aria-expanded="false" title="Open calendar">
+    <span class="dial" aria-hidden="true">
+      <span class="face"><b>12</b><b>3</b><b>6</b><b>9</b></span>
+      <i id="hour"></i><i id="minute"></i><i id="second"></i>
+    </span>
+    <span class="readout"><strong id="digital"></strong><span id="weekday"></span><span id="today"></span></span>
+  </button>
+  <section id="lab" aria-labelledby="lab-title">
+    <div class="lab-head"><strong id="lab-title" data-pic="graph">QA Lab</strong><span>Simulation</span></div>
+    <div class="lab-tabs" role="group" aria-label="Choose a sample test">
+      <button data-sample="memory" aria-pressed="true">Memory</button>
+      <button data-sample="data" aria-pressed="false">Data</button>
+      <button data-sample="video" aria-pressed="false">Video</button>
+    </div>
+    <div class="scope" aria-hidden="true">
+      <svg viewBox="0 0 240 60" preserveAspectRatio="none">
+        <path class="trace-fill"/><path class="trace"/>
+      </svg>
+      <span class="measure"></span>
+    </div>
+    <p role="status" id="diagnosis"></p>
+    <div class="lab-foot"><button data-action="run" data-pic="go">Run test</button><a id="example" href="#memory-reliability">View case study</a></div>
+  </section>
+</aside>
+</div>
 <template id="chrome">
   <div class="bar">
     <div class="caption"></div>
@@ -434,7 +467,8 @@
   <h3>Explore my work</h3><p><a href="#work">Search QA Expertise</a> for tools and methods. Each result includes a practical example. My <a href="#profile">résumé</a> has a print and PDF option.</p>
   <h3>Manage windows</h3><p>Drag a title bar to move a window. Double-click it to maximize or restore. Drag the bottom-right corner to resize. Click a window on the taskbar to minimize or restore it.</p>
   <p>Use Tab and Enter to navigate, Esc to dismiss a menu or close the focused window, and Alt + F3 to search. On small screens, windows fit the display automatically.</p>
-  <h3>Display</h3><p>Use Start to change the theme or pause animations. Preferences are saved in this browser when storage is available.</p>
+  <h3>Desktop widgets</h3><p>Select the clock to browse the calendar. In QA Lab, choose Memory, Data or Video, run a sample test and retest the fix. These examples use simulated readings. Open the case study to see how I test the real workflow.</p>
+  <h3>Display</h3><p>Use Start to show or hide widgets, change the theme or pause animations. Preferences are saved in this browser when storage is available.</p>
 </section>
 <section id="missing" data-title="Page not found" data-icon="help">
 <h2>Page not found</h2><p>The requested page could not be found. You can still browse my portfolio here.</p>
@@ -460,7 +494,8 @@
       <a href="https://github.com/priyamkr91" target="_blank" rel="noopener" data-pic="github">GitHub</a>
       <hr>
       <button data-action="search" data-pic="search">Search</button>
-      <button data-action="theme" data-pic="moon">Dark mode</button>
+      <button data-action="theme" data-pic="sun">Light mode</button>
+      <button data-action="gadgets" data-pic="graph" aria-controls="gadgets">Hide widgets</button>
       <button data-action="motion" data-pic="media">Pause motion</button>
       <a href="#help" data-pic="help">Help and Support</a>
     </div>
@@ -480,7 +515,10 @@
     <button id="clock" data-action="clock" aria-controls="calendar" aria-expanded="false"></button>
   </div>
 </footer>
-<div id="calendar" class="popup" hidden></div>
+<section id="calendar" class="popup" aria-label="Calendar" hidden>
+  <header><button data-action="previous" aria-label="Previous month">‹</button><strong aria-live="polite"></strong><button data-action="next" aria-label="Next month">›</button></header>
+  <div class="dates"></div><button data-action="today">Today</button>
+</section>
 <div id="menu" class="popup" hidden></div>
 <div id="notice" role="status"></div>
 <div id="pointer" aria-hidden="true"><svg width="24" height="29" viewBox="0 0 24 29"><path d="M1 1.5V23l6-6 4.6 10 4-2-4.6-10H20Z" fill="#fff" stroke="#10151e" stroke-width="1.65" stroke-linejoin="round"/><path d="M11 14l4 4 7-8" fill="none" stroke="#2cba36" stroke-width="3"/></svg></div>
